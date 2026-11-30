@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d14">
+<title>ClubCalendar | 出席管理</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:dark;--bg:#090d14;--panel:#111925;--panel2:#172231;--line:#263547;--text:#edf3fb;--muted:#8ea0b6;--blue:#63a9ff;--green:#3dd6a2;--red:#ff7185;--yellow:#f4c96b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#142238 0,#090d14 45%);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Noto Sans JP",sans-serif;min-height:100vh}
+header{padding:20px 16px 14px;max-width:1000px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#2b79d8,#152d4b);display:grid;place-items:center;font-size:23px;box-shadow:0 8px 24px #0005}.brand h1{font-size:20px;margin:0;letter-spacing:.2px}.brand p{margin:0;color:var(--muted);font-size:12px}
+button,input,select,textarea{font:inherit;color:inherit}button{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 13px;cursor:pointer}button.primary{background:var(--blue);border-color:var(--blue);color:#07111d;font-weight:700}button.subtle{background:transparent}button.danger{color:var(--red)}button:active{transform:scale(.98)}
+main{max-width:1000px;margin:auto;padding:0 14px 40px}.tabs{display:flex;gap:7px;overflow:auto;padding:5px 0 14px}.tab{white-space:nowrap;color:var(--muted)}.tab.active{background:#1b3552;border-color:#356da8;color:#dceeff}
+.panel{background:linear-gradient(180deg,#121c29f5,#101722f5);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 14px 40px #0002}.panel h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:12px}.flex{display:flex;align-items:center;gap:9px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}
+.monthnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.monthnav strong{font-size:19px}.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.weekday{text-align:center;color:var(--muted);font-size:12px;padding:5px 0}.day{min-height:62px;padding:7px 4px;border-radius:11px;border:1px solid transparent;background:#0c131d;text-align:center;position:relative}.day.empty{background:transparent}.day.today{border-color:#4c8dd1}.day.selected{background:#173451;border-color:var(--blue)}.day .num{font-weight:650;font-size:14px}.day .dot{font-size:10px;display:block;line-height:1.4;color:var(--green)}.day .plan{color:var(--yellow);font-size:10px;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stat{background:#0b131e;border:1px solid var(--line);border-radius:13px;padding:11px}.stat b{font-size:22px;display:block}.stat span{font-size:11px;color:var(--muted)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}input,select,textarea{width:100%;background:#0a121c;border:1px solid var(--line);border-radius:10px;padding:10px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--blue)}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.full{grid-column:1/-1}
+.memberrow{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #202d3b}.memberrow:last-child{border:0}.membername{font-weight:600}.statusselect{padding:8px;font-size:13px}.reason{margin-top:6px}
+.attendancehead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.pill{font-size:12px;color:var(--muted);background:#0a121c;border:1px solid var(--line);padding:5px 9px;border-radius:999px}
+.record{padding:11px 0;border-bottom:1px solid #202d3b}.record:last-child{border:0}.record h3{font-size:14px;margin:0 0 4px}.record p{margin:3px 0;color:var(--muted);font-size:13px}
+.hidden{display:none!important}.emptymsg{text-align:center;padding:24px;color:var(--muted)}.footnote{font-size:11px;color:var(--muted);line-height:1.6;margin:12px 2px}
+@media(min-width:760px){.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;align-items:start}.summary{grid-template-columns:repeat(4,1fr)}.day{min-height:78px}}
+@media(max-width:430px){header{padding:16px 14px 10px}.brand h1{font-size:18px}.summary{gap:5px}.stat{padding:9px}.stat b{font-size:19px}.day{min-height:52px}.day .plan{font-size:9px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">🏊</div><div><h1>ClubCalendar</h1><p>部活の出席を、すっきり管理。</p></div></div>
+ <button id="backupBtn" class="subtle">バックアップ</button>
+</header>
+<main>
+<nav class="tabs" aria-label="メニュー">
+<button class="tab active" data-tab="calendar">カレンダー</button>
+<button class="tab" data-tab="members">部員管理</button>
+<button class="tab" data-tab="plans">部活の予定</button>
+<button class="tab" data-tab="stats">集計</button>
+</nav>
+<section id="calendarView">
+<div class="layout">
+<div class="panel">
+<div class="monthnav"><button id="prevMonth" aria-label="前の月">‹</button><strong id="monthLabel"></strong><button id="nextMonth" aria-label="次の月">›</button></div>
+<div class="calendar" id="calendarGrid"></div>
+<div class="footnote">日付をタップして、その日の出欠を入力できます。</div>
+</div>
+<div>
+<div class="panel">
+<div class="attendancehead"><h2 id="dayTitle">今日の出欠</h2><span class="pill" id="dayCount">0 / 0人</span></div>
+<div class="summary" id="daySummary"></div>
+<div id="attendanceList"></div>
+<div id="noMembers" class="emptymsg hidden">まず「部員管理」から部員を登録してください。</div>
+</div>
+<div class="panel">
+<h2>選択日の予定</h2>
+<div id="dayPlans"></div>
+<button class="subtle" id="addPlanForDay">＋ この日に予定を追加</button>
+</div>
+</div>
+</section>
+<section id="membersView" class="hidden">
+<div class="panel"><h2>部員を追加</h2><div class="formgrid"><div class="full"><label for="memberName">名前</label><input id="memberName" placeholder="例：山田 太郎" maxlength="40"></div></div><button class="primary" id="addMember" style="margin-top:10px">部員を登録</button></div>
+<div class="panel"><div class="flex between"><h2>部員一覧</h2><span class="pill" id="memberCount">0人</span></div><div id="membersList"></div></div>
+</section>
+<section id="plansView" class="hidden">
+<div class="panel"><h2>予定を追加</h2><div class="formgrid"><div><label for="planDate">日付</label><input type="date" id="planDate"></div><div><label for="planType">種類</label><select id="planType"><option>通常練習</option><option>大会</option><option>記録会</option><option>休み</option><option>その他</option></select></div><div class="full"><label for="planTitle">予定名</label><input id="planTitle" placeholder="例：午後練習・地区大会"></div><div><label for="planStart">開始（任意）</label><input type="time" id="planStart"></div><div><label for="planEnd">終了（任意）</label><input type="time" id="planEnd"></div><div class="full"><label for="planMemo">メモ（任意）</label><textarea id="planMemo" rows="2" placeholder="集合場所、持ち物など"></textarea></div></div><button class="primary" id="savePlan" style="margin-top:10px">予定を保存</button></div>
+<div class="panel"><h2>登録済みの予定</h2><div id="plansList"></div></div>
+</section>
+<section id="statsView" class="hidden">
+<div class="panel"><h2>出欠集計</h2><label for="statsMonth">集計する月</label><input type="month" id="statsMonth"><div class="summary" id="statsSummary" style="margin-top:12px"></div><div id="statsMembers" style="margin-top:12px"></div></div>
+<div class="panel"><h2>データ管理</h2><p class="muted small">データはこの端末のブラウザー内に保存されます。ブラウザーのデータを消すと記録も消えるため、定期的にバックアップしてください。</p><div class="flex wrap"><button id="exportBtn" class="primary">データを書き出す</button><button id="importBtn">バックアップを読み込む</button><input type="file" id="importFile" accept="application/json,.json" class="hidden"></div></div>
+</section>
+</main>
+<script>
+(()=> {
+const $=id=>document.getElementById(id);
+const today=new Date(); const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let state={members:[],records:{},plans:[]};
+try{const saved=localStorage.getItem('clubcalendar_v1');if(saved)state={...state,...JSON.parse(saved)}}catch(e){}
+let viewMonth=new Date(today.getFullYear(),today.getMonth(),1), selectedDate=iso(today);
+const statuses=['出席','欠席','遅刻','早退'];
+const statusClass={'出席':'present','欠席':'absent','遅刻':'late','早退':'early','未入力':'none'};
+const recordKey=date=>date;
+function save(){localStorage.setItem('clubcalendar_v1',JSON.stringify(state));renderAll()}
+function getRec(date,id){return state.records[recordKey(date)]?.[id]||{status:'未入力',reason:''}}
+function setRec(date,id,status,reason){state.records[date]??={};state.records[date][id]={status,reason};save()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderCalendar(){
+$('monthLabel').textContent=`${viewMonth.getFullYear()}年 ${viewMonth.getMonth()+1}月`;
+const grid=$('calendarGrid');grid.innerHTML='';
+['日','月','火','水','木','金','土'].forEach(w=>{let el=document.createElement('div');el.className='weekday';el.textContent=w;grid.append(el)});
+const first=new Date(viewMonth.getFullYear(),viewMonth.getMonth(),1), start=first.getDay(), days=new Date(viewMonth.getFullYear(),viewMonth.getMonth()+1,0).getDate();
+for(let i=0;i<start;i++){let el=document.createElement('div');el.className='day empty';grid.append(el)}
+for(let n=1;n<=days;n++){let d=new Date(viewMonth.getFullYear(),viewMonth.getMonth(),n),date=iso(d),el=document.createElement('button');el.className='day'+(date===selectedDate?' selected':'')+(date===iso(today)?' today':'');let plan=state.plans.filter(p=>p.date===date);let rec=state.records[date]||{};let marked=Object.values(rec).filter(r=>r.status&&r.status!=='未入力').length;
+el.innerHTML=`<span class="num">${n}</span>${marked?`<span class="dot">● ${marked}</span>`:''}${plan.length?`<span class="plan">${esc(plan[0].title||plan[0].type)}</span>`:''}`;
+el.addEventListener('click',()=>{selectedDate=date;renderAll()});grid.append(el)}
+}
+function renderDay(){
+$('dayTitle').textContent=new Date(selectedDate+'T12:00:00').toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'})+'の出欠';
+const recs=state.members.map(m=>getRec(selectedDate,m.id));let counts={};statuses.concat('未入力').forEach(s=>counts[s]=recs.filter(r=>r.status===s).length);
+$('dayCount').textContent=`${state.members.length-counts['未入力']} / ${state.members.length}人入力`;
+$('daySummary').innerHTML=statuses.map(s=>`<div class="stat"><b>${counts[s]}</b><span>${s}</span></div>`).join('');
+$('noMembers').classList.toggle('hidden',state.members.length>0);
+const list=$('attendanceList');list.innerHTML='';
+state.members.forEach(m=>{let r=getRec(selectedDate,m.id),row=document.createElement('div');row.className='memberrow';row.innerHTML=`<div><div class="membername">${esc(m.name)}</div><input class="reason" aria-label="${esc(m.name)}の理由" placeholder="理由（任意）" value="${esc(r.reason)}" ${['欠席','遅刻','早退'].includes(r.status)?'':'style="display:none"'}></div><select class="statusselect" aria-label="${esc(m.name)}の出欠">${['未入力',...statuses].map(s=>`<option ${r.status===s?'selected':''}>${s}</option>`).join('')}</select>`;
+let sel=row.querySelector('select'),reason=row.querySelector('input');sel.addEventListener('change',()=>{reason.style.display=['欠席','遅刻','早退'].includes(sel.value)?'block':'none';setRec(selectedDate,m.id,sel.value,reason.value)});reason.addEventListener('change',()=>setRec(selectedDate,m.id,sel.value,reason.value));list.append(row)});
+renderDayPlans()
+}
+function renderDayPlans(){let ps=state.plans.filter(p=>p.date===selectedDate);$('dayPlans').innerHTML=ps.length?ps.map(p=>`<div class="record"><h3>${esc(p.title||p.type)} <span class="pill">${esc(p.type)}</span></h3><p>${p.start?esc(p.start):''}${p.end?'〜'+esc(p.end):''}</p>${p.memo?`<p>${esc(p.memo)}</p>`:''}</div>`).join(''):'<p class="muted small">この日の予定はまだありません。</p>'}
+function renderMembers(){ $('memberCount').textContent=state.members.length+'人';$('membersList').innerHTML=state.members.length?state.members.map(m=>`<div class="memberrow"><div class="membername">${esc(m.name)}</div><button class="danger" data-remove="${m.id}">削除</button></div>`).join(''):'<div class="emptymsg">部員はまだ登録されていません。</div>'; $('membersList').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{if(confirm('この部員を削除しますか？過去の出欠記録も削除されます。')){let id=b.dataset.remove;state.members=state.members.filter(m=>m.id!==id);Object.values(state.records).forEach(day=>delete day[id]);save()}})}
+function renderPlans(){let list=$('plansList');let ps=[...state.plans].sort((a,b)=>a.date.localeCompare(b.date));list.innerHTML=ps.length?ps.map(p=>`<div class="record"><div class="flex between"><h3>${esc(p.date)} · ${esc(p.title||p.type)}</h3><button class="danger small" data-plan="${p.id}">削除</button></div><p>${esc(p.type)} ${p.start?`· ${esc(p.start)}${p.end?'〜'+esc(p.end):''}`:''}</p>${p.memo?`<p>${esc(p.memo)}</p>`:''}</div>`).join(''):'<div class="emptymsg">予定はまだありません。</div>';list.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{state.plans=state.plans.filter(p=>p.id!==b.dataset.plan);save()})}
+function renderStats(){let month=$('statsMonth').value||iso(today).slice(0,7),days=Object.keys(state.records).filter(d=>d.startsWith(month));let counts={};statuses.forEach(s=>counts[s]=0);days.forEach(d=>Object.values(state.records[d]||{}).forEach(r=>{if(counts[r.status]!==undefined)counts[r.status]++}));$('statsSummary').innerHTML=statuses.map(s=>`<div class="stat"><b>${counts[s]}</b><span>${s}</span></div>`).join('');$('statsMembers').innerHTML=state.members.map(m=>{let c={};statuses.forEach(s=>c[s]=0);days.forEach(d=>{let r=state.records[d]?.[m.id];if(r&&c[r.status]!==undefined)c[r.status]++});return `<div class="record"><h3>${esc(m.name)}</h3><p>${statuses.map(s=>s+' '+c[s]).join('　·　')}</p></div>`}).join('')||'<p class="muted">部員を登録すると集計が表示されます。</p>'}
+function renderAll(){renderCalendar();renderDay();renderMembers();renderPlans();renderStats()}
+function setTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['calendar','members','plans','stats'].forEach(t=>$(t+'View').classList.toggle('hidden',t!==tab));if(tab==='plans'&&!$('planDate').value)$('planDate').value=selectedDate}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+$('prevMonth').onclick=()=>{viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()-1,1);renderCalendar()};
+$('nextMonth').onclick=()=>{viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()+1,1);renderCalendar()};
+$('addMember').onclick=()=>{let name=$('memberName').value.trim();if(!name)return alert('名前を入力してください。');if(state.members.some(m=>m.name===name))return alert('同じ名前の部員が登録されています。');state.members.push({id:crypto.randomUUID(),name});$('memberName').value='';save()};
+$('savePlan').onclick=()=>{let date=$('planDate').value,title=$('planTitle').value.trim();if(!date||!title)return alert('日付と予定名を入力してください。');state.plans.push({id:crypto.randomUUID(),date,type:$('planType').value,title,start:$('planStart').value,end:$('planEnd').value,memo:$('planMemo').value.trim()});$('planTitle').value='';$('planStart').value='';$('planEnd').value='';$('planMemo').value='';selectedDate=date;viewMonth=new Date(date+'T12:00:00');save();setTab('calendar')};
+$('addPlanForDay').onclick=()=>{setTab('plans');$('planDate').value=selectedDate};
+$('statsMonth').value=iso(today).slice(0,7);$('statsMonth').onchange=renderStats;
+function exportData(){let blob=new Blob([JSON.stringify({app:'ClubCalendar',version:1,exportedAt:new Date().toISOString(),data:state},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ClubCalendar-backup-${iso(today)}.json`;a.click();URL.revokeObjectURL(a.href)}
+$('exportBtn').onclick=exportData;$('backupBtn').onclick=exportData;
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let obj=JSON.parse(await f.text()),data=obj.data||obj;if(!Array.isArray(data.members)||!data.records||!Array.isArray(data.plans))throw Error();if(confirm('現在のデータをバックアップの内容に置き換えますか？')){state=data;save();alert('読み込みました。')}}catch(err){alert('バックアップファイルを読み込めませんでした。')}e.target.value=''};
+renderAll();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
